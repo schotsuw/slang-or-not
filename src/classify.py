@@ -16,23 +16,25 @@ from evaluate import evaluate
 from load_data import CACHE_DIR, get_labels, load_split
 
 
-def train_and_evaluate(model_name, c_values, train_x, dev_x, test_x):
+def load_embeddings(split, kind):
+    """Load the vectors saved by embed.py. kind is "target" (M1) or "text" (M2).
+    Row i belongs to row i of the split CSV."""
+    return np.load(CACHE_DIR / f"embeddings_{split}_{kind}.npy")  # shape: (rows, 768)
+
+
+def train_and_evaluate(name, c_values, train_x, train_labels, dev_x, dev_labels, test_x, test_labels):
     """
     Train logistic regression with every setting, keep the one with the best
     dev macro-F1, then score that one on dev and (once) on test.
 
-    train_x, dev_x, test_x: one row of numbers per passage
-    (TF-IDF weights for B1, DistilBERT vectors for M1 and M2).
+    The *_x inputs have one row of numbers per passage (TF-IDF weights for B1,
+    DistilBERT vectors for M1 and M2); the *_labels are "slang" / "non-slang".
     """
-    train_labels = get_labels(load_split("train"))  # "slang" / "non-slang" per passage
-    dev_labels = get_labels(load_split("dev"))
-    test_labels = get_labels(load_split("test"))
-
     best_f1 = -1           # best dev macro-F1 so far (-1 so the first try always wins)
     best_model = None      # the model that got best_f1
     best_settings = None   # its settings, e.g. (0.01, None)
 
-    print(f"\n{model_name} tuning on dev:")
+    print(f"\n{name} tuning on dev:")
     for c in c_values:  # C: how strongly to regularize (smaller = simpler model)
         for class_weight in [None, "balanced"]:  # "balanced" gives the rarer slang class more weight
             model = LogisticRegression(
@@ -57,17 +59,12 @@ def train_and_evaluate(model_name, c_values, train_x, dev_x, test_x):
           f"(dev macro-F1 {best_f1:.3f})")
 
     # Final scores with the best settings. Test is used only here, once.
-    evaluate(f"{model_name} dev", dev_labels, best_model.predict(dev_x))
-    evaluate(f"{model_name} test", test_labels, best_model.predict(test_x))
+    evaluate(f"{name} dev", dev_labels, best_model.predict(dev_x))
+    evaluate(f"{name} test", test_labels, best_model.predict(test_x))
 
 
-def run_embedding_model(model_name, kind):
-    """M1 (kind="target") or M2 (kind="text"): logistic regression on DistilBERT vectors."""
-    # Load the vectors saved by embed.py. Row i belongs to row i of the split CSV.
-    train_x = np.load(CACHE_DIR / f"embeddings_train_{kind}.npy")  # shape: (3091, 768)
-    dev_x = np.load(CACHE_DIR / f"embeddings_dev_{kind}.npy")
-    test_x = np.load(CACHE_DIR / f"embeddings_test_{kind}.npy")
-
+def run_embedding_model(name, train_x, train_labels, dev_x, dev_labels, test_x, test_labels):
+    """M1 or M2: standardize the DistilBERT vectors, then logistic regression tuned on dev."""
     # Standardize: give each of the 768 numbers mean 0 and spread 1, which helps
     # logistic regression train well. Learned from TRAIN only, then applied to dev and test.
     scaler = StandardScaler()
@@ -75,9 +72,18 @@ def run_embedding_model(model_name, kind):
     dev_x = scaler.transform(dev_x)
     test_x = scaler.transform(test_x)
 
-    train_and_evaluate(model_name, [0.01, 0.1, 1, 10], train_x, dev_x, test_x)
+    train_and_evaluate(name, [0.01, 0.1, 1, 10],
+                       train_x, train_labels, dev_x, dev_labels, test_x, test_labels)
 
 
 if __name__ == "__main__":
-    run_embedding_model("M1 (target word)", "target")
-    run_embedding_model("M2 (whole text)", "text")
+    # E1: the normal split (all 10 words).
+    train_labels = get_labels(load_split("train"))
+    dev_labels = get_labels(load_split("dev"))
+    test_labels = get_labels(load_split("test"))
+
+    for name, kind in [("M1 (target word)", "target"), ("M2 (whole text)", "text")]:
+        run_embedding_model(name,
+                            load_embeddings("train", kind), train_labels,
+                            load_embeddings("dev", kind), dev_labels,
+                            load_embeddings("test", kind), test_labels)
