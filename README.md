@@ -23,7 +23,7 @@ DistilBERT is used frozen: it is not trained, it only turns text into contextual
 
 ## Workflow
 
-<img width="1213" height="352" alt="image" src="https://github.com/user-attachments/assets/b95ce66f-5357-44bb-8a48-bed4632d31dd" />
+<img width="1163" height="306" alt="image" src="https://github.com/user-attachments/assets/e000dfe4-0b7e-4b4f-9a5f-b102814ba127" />
 
 ## Project structure
 
