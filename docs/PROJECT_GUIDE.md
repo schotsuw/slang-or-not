@@ -38,7 +38,8 @@ We use the **SlangTrack** dataset (Aloraini et al., 2026), covering 10 target wo
 
 Every model is trained on `train`, tuned on `dev` (for `C` and `class_weight`), and evaluated once on `test`.
 
-<!-- Insert screenshot of Diagram 1 (Four Models Overview) here -->
+<img width="875" height="285" alt="image" src="https://github.com/user-attachments/assets/abcd5eef-5ac2-4ff6-8c69-5aacc8dd747b" />
+
 
 | Model | Features | Purpose |
 | --- | --- | --- |
@@ -49,7 +50,8 @@ Every model is trained on `train`, tuned on `dev` (for `C` and `class_weight`), 
 
 ### Inside Model 1 vs. Model 2 (`src/embeddings.py`)
 
-<!-- Insert screenshot of Diagram 2 (Inside Model 1 vs. Model 2) here -->
+<img width="1112" height="237" alt="image" src="https://github.com/user-attachments/assets/5607ec1a-c86b-495f-bffc-98ae239d3591" />
+
 
 DistilBERT (`distilbert-base-uncased`) is kept **frozen** (not fine-tuned): it converts each passage into 768-dim contextual token vectors once (~50 seconds on a laptop GPU). Because DistilBERT reads the full passage via self-attention, *salty* gets a different vector in *"the soup is salty"* than in *"she is salty about losing"*.
 
@@ -63,7 +65,8 @@ DistilBERT (`distilbert-base-uncased`) is kept **frozen** (not fine-tuned): it c
 
 ## 4. Experiments and Results
 
-<!-- Insert screenshot of Diagram 3 (Experiment 1 vs. Experiment 2) here -->
+<img width="876" height="216" alt="image" src="https://github.com/user-attachments/assets/a7bcbd36-3c96-4215-a011-3992714769b2" />
+
 
 1. **Experiment 1 (All 10 words):** Train on `train` (3,091), tune on `dev` (662), test on `test` (663).
 2. **Experiment 2 (Held-out words):** Remove all *Rodent* and *Salty* passages from `train` and `dev`, train on the other 8 words (2,709 train / 579 dev), and test on all **547** *Rodent* and *Salty* passages (122 slang). We chose *Rodent* and *Salty* over *Climber* because *Climber* only has 24 slang passages with text.
