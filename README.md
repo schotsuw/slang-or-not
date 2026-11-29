@@ -35,6 +35,8 @@ slang-or-not/
 │   └── models.py           # Baseline 0, Baseline 1, Model 1, Model 2
 ├── notebooks/
 │   └── slang_or_not.ipynb  # runs Experiment 1 & Experiment 2 end-to-end
+├── docs/
+│   └── PROJECT_GUIDE.md    # project overview, model details, and glossary
 ├── data/
 │   ├── raw/                # SlangTrack CSV (included, no download needed)
 │   └── train_dev_test/     # fixed stratified split (seed 42)
