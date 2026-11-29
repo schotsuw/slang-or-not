@@ -19,6 +19,7 @@ import time
 
 import numpy as np
 import torch
+import transformers
 from transformers import AutoModel, AutoTokenizer
 
 from find_target_word import find_target
@@ -93,6 +94,7 @@ def main():
     torch.manual_seed(42)  # DistilBERT has no randomness when not training, but set it anyway
     device = get_device()
     print("Device:", device)
+    transformers.logging.set_verbosity_error()  # hide the long model-loading report
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)  # downloaded the first time, then reused
     model = AutoModel.from_pretrained(MODEL_NAME).to(device)
