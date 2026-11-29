@@ -99,6 +99,10 @@ The first run downloads DistilBERT (about 250 MB), so it needs an internet conne
 
 **Run time:** about 45 seconds on an Apple Silicon Mac (GPU). Well under the 1-hour limit.
 
+### Notebook
+
+`notebooks/slang_or_not.ipynb` runs the same steps with explanations and saved outputs. It imports the code from `src/`, so it gives the same results. Open it with the course environment and run the cells from top to bottom.
+
 ### What each file does
 
 You can also run the steps one by one, in this order:
