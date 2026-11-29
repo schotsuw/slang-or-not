@@ -21,6 +21,10 @@ We compare four models:
 
 DistilBERT is used frozen: it is not trained, it only turns text into contextual vectors.
 
+## Workflow
+
+<img width="1213" height="352" alt="image" src="https://github.com/user-attachments/assets/b95ce66f-5357-44bb-8a48-bed4632d31dd" />
+
 ## Project structure
 
 ```text
