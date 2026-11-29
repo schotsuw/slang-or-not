@@ -1,14 +1,14 @@
 """
-Turn every passage into DistilBERT vectors, for M1 and M2.
+Turn every passage into DistilBERT vectors, for Model 1 and Model 2.
 
 DistilBERT is FROZEN: we never train it, we only read its outputs.
 For each passage we keep two vectors of 768 numbers:
-    M1 (target): the average of the vectors of the target word's tokens
-    M2 (text):   the average of the vectors of all tokens in the passage
+    Model 1 (target): the average of the vectors of the target word's tokens
+    Model 2 (text):   the average of the vectors of all tokens in the passage
 
 The vectors are saved in cache/ so DistilBERT only has to run once:
-    cache/embeddings_{split}_target.npy   (M1)
-    cache/embeddings_{split}_text.npy     (M2)
+    cache/embeddings_{split}_target.npy   (Model 1)
+    cache/embeddings_{split}_text.npy     (Model 2)
 Row i of each file belongs to row i of data/train_dev_test/{split}.csv.
 
 Run from the project root (after python src/split_data.py):
@@ -37,7 +37,7 @@ def get_device():
 
 
 def embed_passage(text, word, tokenizer, model, device):
-    """Return the M1 vector and the M2 vector (768 numbers each) for one passage."""
+    """Return the Model 1 vector and the Model 2 vector (768 numbers each) for one passage."""
 
     # 1. Split the passage into tokens, e.g. "germ" -> "ge", "##rm".
     #    return_offsets_mapping=True also gives the (start, end) characters each
@@ -55,14 +55,14 @@ def embed_passage(text, word, tokenizer, model, device):
     # [0] because we sent one passage. .cpu() brings the numbers back from the GPU.
     vectors = outputs.last_hidden_state[0].cpu()
 
-    # 3. M2: average the vectors of all tokens except the first and last,
+    # 3. Model 2: average the vectors of all tokens except the first and last,
     #    which are the special [CLS] (start) and [SEP] (end) tokens.
     text_vector = vectors[1:-1].mean(dim=0)
 
-    # 4. M1: average the vectors of the tokens that overlap the target word.
+    # 4. Model 1: average the vectors of the tokens that overlap the target word.
     span = find_target(text, word)
     if span is None:
-        # The word is not in the passage (9 passages): use the M2 vector instead.
+        # The word is not in the passage (9 passages): use the Model 2 vector instead.
         return text_vector.numpy(), text_vector.numpy()
     start, end = span
     # A token belongs to the target if it starts before the target ends
@@ -74,9 +74,9 @@ def embed_passage(text, word, tokenizer, model, device):
 
 
 def embed_split(name, tokenizer, model, device):
-    """Compute and save the M1 and M2 vectors for one split (train, dev or test)."""
-    target_vectors = []  # one M1 vector per passage
-    text_vectors = []    # one M2 vector per passage
+    """Compute and save the Model 1 and Model 2 vectors for one split (train, dev or test)."""
+    target_vectors = []  # one Model 1 vector per passage
+    text_vectors = []    # one Model 2 vector per passage
     for row in load_split(name):
         target_vector, text_vector = embed_passage(row["text"], row["word"], tokenizer, model, device)
         target_vectors.append(target_vector)

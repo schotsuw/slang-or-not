@@ -13,6 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_FILE = PROJECT_ROOT / "data" / "raw" / "SlangTrack_ST_SlangDetection_public.csv"
 SPLIT_DIR = PROJECT_ROOT / "data" / "train_dev_test"
 CACHE_DIR = PROJECT_ROOT / "cache"  # DistilBERT vectors saved by embed.py
+RESULTS_DIR = PROJECT_ROOT / "results"  # score tables saved by run_all.py
 
 
 def load_csv(path):

@@ -80,20 +80,20 @@ Content warning: some target words have racist or sexual slang senses (*mammy*, 
 
 We build several models and compare them. Each one answers a specific question.
 
-### B0. Most-frequent-class baseline
+### Baseline 0. Most-frequent-class baseline
 
 - Always predicts `non-slang`, the most common label.
 - No learning at all. It scores about **83% accuracy** while finding **zero** slang.
 - **Why include it:** it's the floor. Any real model must beat it, and it shows why accuracy alone is misleading here.
 
-### B1. TF-IDF + logistic regression (classic baseline)
+### Baseline 1. TF-IDF + logistic regression (classic baseline)
 
 - **TF-IDF** turns a text into word counts, weighted so that rarer, more informative words count more.
 - Logistic regression then learns which words point to slang ("bro", "lol", "still") and which to non-slang ("soup", "recipe", "dinner").
 - **Limits:** it ignores word order and meaning, and it only knows words it saw in training.
 - **Why include it:** it answers "are word counts alone enough to detect slang?"
 
-### M1. DistilBERT target-word embedding + logistic regression (our main approach)
+### Model 1. DistilBERT target-word embedding + logistic regression (our main approach)
 
 This follows our instructor's feedback on the proposal: base the prediction on the embedding of **the target word itself**, not the whole text.
 
@@ -113,16 +113,16 @@ This follows our instructor's feedback on the proposal: base the prediction on t
 - DistilBERT is **not trained** here (it's "frozen"). We only use it to produce embeddings. That keeps things simple and fast.
 - **Why this should work:** the target word's contextual embedding already encodes how the word is used in this sentence. Logistic regression just has to learn where the "slang" region of that space is.
 
-### M2. DistilBERT whole-text embedding + logistic regression (comparison)
+### Model 2. DistilBERT whole-text embedding + logistic regression (comparison)
 
-- Same as M1, but the embedding is the **average over all words** in the text instead of only the target word.
-- **Why include it:** comparing M1 and M2 directly tests our instructor's point: **does focusing on the target word help?** This is the key comparison of the project.
-- Example of where M2 could go wrong: in "lol my mom made brownies, she's so salty today", the whole-text average mixes in "brownies" and "lol". M1 looks only at *salty* (in context).
+- Same as Model 1, but the embedding is the **average over all words** in the text instead of only the target word.
+- **Why include it:** comparing Model 1 and Model 2 directly tests our instructor's point: **does focusing on the target word help?** This is the key comparison of the project.
+- Example of where Model 2 could go wrong: in "lol my mom made brownies, she's so salty today", the whole-text average mixes in "brownies" and "lol". Model 1 looks only at *salty* (in context).
 
-### M3. Fine-tuned DistilBERT with target markers (optional)
+### Model 3. Fine-tuned DistilBERT with target markers (optional)
 
 - Our original proposal: mark the word, like "she's still `<t>` salty `</t>` about losing", and fine-tune all of DistilBERT.
-- Only if we have time left. Our instructor pointed out the markers may not make BERT focus on the word as intended, which is why M1 is now the main approach.
+- Only if we have time left. Our instructor pointed out the markers may not make BERT focus on the word as intended, which is why Model 1 is now the main approach.
 
 ### Published benchmark
 
@@ -130,17 +130,17 @@ From the SlangTrack paper, fine-tuned BERT-large reached a **macro-F1 of 0.80**,
 
 ## 8. Our experiments
 
-### E1. Main comparison
+### Experiment 1. Main comparison
 
 Train all models on the same training set, test on the same test set, and compare.
 
 Questions it answers:
 
-- Do embeddings (M1, M2) beat word counts (B1)?
-- Does the target-word embedding (M1) beat the whole-text embedding (M2)?
+- Do embeddings (Model 1, Model 2) beat word counts (Baseline 1)?
+- Does the target-word embedding (Model 1) beat the whole-text embedding (Model 2)?
 - How close do we get to the published results?
 
-### E2. Held-out words: can a model handle words it has never seen?
+### Experiment 2. Held-out words: can a model handle words it has never seen?
 
 New slang words appear all the time, so a useful model should handle words it was never trained on.
 
@@ -149,7 +149,7 @@ New slang words appear all the time, so a useful model should handle words it wa
 - Test only on *rodent* and *salty* (122 slang examples together).
 - We first planned to hold out *climber*, but it has only 24 slang examples with text, too few to test on.
 
-What we expect: B1 should struggle, since it has never seen those words. M1 has a better chance, because DistilBERT learned from huge amounts of general text and its embeddings may still capture the "insult" or "figurative" use. But that's a prediction; the experiment tells us.
+What we expect: Baseline 1 should struggle, since it has never seen those words. Model 1 has a better chance, because DistilBERT learned from huge amounts of general text and its embeddings may still capture the "insult" or "figurative" use. But that's a prediction; the experiment tells us.
 
 ## 9. How we measure success
 
@@ -161,7 +161,7 @@ For each model we compute:
 - **F1:** combines precision and recall into one number (their harmonic mean).
 - **Macro-F1 (our main metric):** the F1 of the slang class and the F1 of the non-slang class, averaged equally.
 
-**Why macro-F1, with a worked example.** Say the test set has 100 examples: 80 non-slang, 20 slang. The always-non-slang baseline (B0):
+**Why macro-F1, with a worked example.** Say the test set has 100 examples: 80 non-slang, 20 slang. The always-non-slang baseline (Baseline 0):
 
 | Metric | Value |
 | --- | --- |
@@ -183,7 +183,7 @@ We also report **per-word results** (some words are much harder than others) and
 ## 11. What we'll deliver
 
 - **Implementation:** code that runs everything with one command and reproduces our results.
-- **Report:** results tables (E1, E2, per-word), the M1 vs M2 comparison, error examples, and the ACL Responsible NLP checklist (offensive content in the data, possible unfair treatment of dialects such as African American English, compute used).
+- **Report:** results tables (Experiment 1, Experiment 2), the Model 1 vs Model 2 comparison, and the ACL Responsible NLP checklist (offensive content in the data, possible unfair treatment of dialects such as African American English, compute used).
 - **Presentation:** a fun demo slide could run the trained model on Gen Z examples like "we're cooked" vs "I cooked pasta".
 
 ## 12. Quick glossary

@@ -1,0 +1,9 @@
+experiment,model,n,macro_f1,accuracy,slang_precision,slang_recall,slang_f1
+Experiment 1,Baseline 0,663,0.454,0.831,0.0,0.0,0.0
+Experiment 1,Baseline 1,663,0.594,0.813,0.406,0.232,0.295
+Experiment 1,Model 1,663,0.781,0.893,0.766,0.527,0.624
+Experiment 1,Model 2,663,0.697,0.784,0.421,0.732,0.534
+Experiment 2,Baseline 0,547,0.437,0.777,0.0,0.0,0.0
+Experiment 2,Baseline 1,547,0.524,0.762,0.395,0.123,0.188
+Experiment 2,Model 1,547,0.648,0.687,0.399,0.795,0.532
+Experiment 2,Model 2,547,0.621,0.706,0.383,0.525,0.443

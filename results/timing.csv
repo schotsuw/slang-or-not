@@ -1,0 +1,8 @@
+step,seconds
+split data,0.1
+DistilBERT embeddings,43.9
+Experiment 1: Baseline 0 and Baseline 1,1.8
+Experiment 1: Model 1 and Model 2,0.8
+"Experiment 2: held-out words, all models",1.7
+TOTAL,48.3
+device,mps

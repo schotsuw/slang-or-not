@@ -1,7 +1,7 @@
 """
 Find the target word (e.g. "salty") inside a passage.
 
-M1 needs to know WHERE the target word is, so it can take DistilBERT's
+Model 1 needs to know WHERE the target word is, so it can take DistilBERT's
 vector for exactly that word. This file returns the target's character
 position: (start, end), so that text[start:end] is the target word.
 

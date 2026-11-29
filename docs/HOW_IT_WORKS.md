@@ -22,7 +22,7 @@ Same word, different context, different answer. The model has to use the **conte
 
 ---
 
-## 2. Inside the main model (M1), step by step
+## 2. Inside the main model (Model 1), step by step
 
 This is our main approach: **frozen DistilBERT target-word embedding + logistic regression**.
 
@@ -61,23 +61,23 @@ Every model gets the same input and gives the same kind of output. They differ i
 flowchart TB
     IN["<b>Same input</b><br/>she's still salty about losing · target = salty"]
 
-    IN --> B0["<b>B0 · Most-frequent class</b><br/>ignores the text completely"]
-    IN --> B1["<b>B1 · TF-IDF + logistic regression</b><br/>counts the words in the text"]
-    IN --> M2["<b>M2 · DistilBERT whole-text + LR</b><br/>averages the vectors of ALL tokens"]
-    IN --> M1["<b>M1 · DistilBERT target-word + LR</b><br/>uses ONLY the vector of salty"]
+    IN --> BASE0["<b>Baseline 0 · Most-frequent class</b><br/>ignores the text completely"]
+    IN --> BASE1["<b>Baseline 1 · TF-IDF + logistic regression</b><br/>counts the words in the text"]
+    IN --> MODEL2["<b>Model 2 · DistilBERT whole-text + LR</b><br/>averages the vectors of ALL tokens"]
+    IN --> MODEL1["<b>Model 1 · DistilBERT target-word + LR</b><br/>uses ONLY the vector of salty"]
 
-    B0 --> O0["always non-slang"]
-    B1 --> OB1["slang or non-slang"]
-    M2 --> OM2["slang or non-slang"]
-    M1 --> OM1["slang or non-slang"]
+    BASE0 --> O0["always non-slang"]
+    BASE1 --> OB1["slang or non-slang"]
+    MODEL2 --> OM2["slang or non-slang"]
+    MODEL1 --> OM1["slang or non-slang"]
 ```
 
 | Model | What it looks at | Question it answers |
 | --- | --- | --- |
-| B0 | Nothing | What score do we get with no intelligence at all? |
-| B1 | Which words appear | Are word counts enough? |
-| M2 | Meaning of the whole text | Does a language model help? |
-| M1 | Meaning of the target word in context | Does focusing on the target word help? (M1 vs M2 is our key comparison) |
+| Baseline 0 | Nothing | What score do we get with no intelligence at all? |
+| Baseline 1 | Which words appear | Are word counts enough? |
+| Model 2 | Meaning of the whole text | Does a language model help? |
+| Model 1 | Meaning of the target word in context | Does focusing on the target word help? (Model 1 vs Model 2 is our key comparison) |
 
 ---
 
@@ -92,7 +92,7 @@ flowchart TB
     SPLIT --> DV["dev.csv · 15%<br/>used to choose settings"]
     SPLIT --> TE["test.csv · 15%<br/>used once, for final numbers"]
 
-    TR --> MODELS["<b>Models</b><br/>B0 · B1 · M1 · M2"]
+    TR --> MODELS["<b>Models</b><br/>Baseline 0 · Baseline 1 · Model 1 · Model 2"]
     DV --> MODELS
     MODELS --> EVAL["<b>Evaluate on test.csv</b><br/>macro-F1 (main) · accuracy · precision · recall<br/>per-word scores · mistakes"]
     TE --> EVAL
