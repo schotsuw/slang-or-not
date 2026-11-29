@@ -1,6 +1,6 @@
 """
 Helper functions for loading the SlangTrack dataset, creating train/dev/test splits,
-and printing evaluation metrics (following the same style as Assignments 2 and 3).
+and printing evaluation metrics.
 """
 
 import csv
