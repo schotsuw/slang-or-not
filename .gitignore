@@ -16,10 +16,5 @@ __pycache__/
 # Secrets
 .env
 
-
-# Local plan and raw diagram sources (not committed)
-docs/PLAN.md
-docs/diagrams/
-
 # Cached embeddings and results (re-created by the code)
 cache/
