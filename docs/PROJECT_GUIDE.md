@@ -3,14 +3,11 @@
 **Detecting Slang Senses with Target-Word DistilBERT Embeddings**  
 CS4765/6765 Natural Language Processing, Fall 2026 · Saran Chotsuwan, Kristyn Le
 
-A single plain-language guide to what our project does, how the code works, and what we found.  
-An editable diagram of the pipeline and models is also available in `docs/diagrams/project_pipeline.excalidraw` (open it at [excalidraw.com](https://excalidraw.com/)).
-
 ---
 
-## 1. The Problem
+## 1. Problem Overview
 
-Many English words have both a **standard (non-slang)** meaning and a **slang** meaning. Only the surrounding context tells you which sense is being used:
+Many English words have both a standard meaning and a slang meaning. You need the surrounding context to tell which sense is being used:
 
 | Sentence | Target word | Meaning in context | Label |
 | --- | --- | --- | --- |
@@ -19,71 +16,57 @@ Many English words have both a **standard (non-slang)** meaning and a **slang** 
 | A **rodent** got into the kitchen. | rodent | the animal | `non-slang` |
 | Don't trust him, he is a total **rodent**. | rodent | untrustworthy person | `slang` |
 
-- **Task:** Binary classification (a form of word sense disambiguation).
-- **Input:** A passage and a pre-identified target word.
+- **Task:** Binary classification (`slang` vs. `non-slang`), a form of word sense disambiguation.
+- **Input:** A passage and a target word in that passage.
 - **Output:** `slang` or `non-slang`.
-- **Why it matters:** NLP models often interpret slang literally, causing errors in content moderation, sentiment analysis, and machine translation — especially as new slang emerges rapidly (Ishita and Mamidi, 2025).
+- **Motivation:** NLP models often read slang literally, which causes mistakes in content moderation, sentiment analysis, and machine translation, especially for newer slang (Ishita and Mamidi, 2025).
 
 ---
 
-## 2. Dataset & Split
+## 2. Dataset and Splits
 
-We use the **SlangTrack** dataset (Aloraini et al., 2026), which covers 10 dual-sense target words (`BMW`, `Brownie`, `Chronic`, `Climber`, `Cucumber`, `Eat`, `Germ`, `Mammy`, `Rodent`, `Salty`).
+We use the **SlangTrack** dataset (Aloraini et al., 2026), covering 10 target words (`BMW`, `Brownie`, `Chronic`, `Climber`, `Cucumber`, `Eat`, `Germ`, `Mammy`, `Rodent`, `Salty`).
 
-- **4,416 CCOHA passages:** The public CSV lists 12,712 rows, but all 8,296 Twitter rows have empty text (tweet IDs only). Following confirmation with our instructor, we use the 4,416 book/magazine passages from CCOHA (1980–2010) that contain text.
-- **Class imbalance:** 3,660 `non-slang` (83%) vs. 756 `slang` (17%). Because of this imbalance, **macro-averaged F1** is our primary metric rather than accuracy.
-- **Train / dev / test split:** SlangTrack has no official split, so `src/data_utils.py` creates a fixed **70% / 15% / 15%** split (3,091 train / 662 dev / 663 test), stratified by `(target word, label)` with `random_state=42`.
-- *Content warning:* Some target words (*mammy*, *BMW*, *brownie*, *cucumber*) have offensive slang senses in the source corpus.
+- **4,416 CCOHA passages:** The public CSV has 12,712 rows, but all 8,296 Twitter rows have empty text (tweet IDs only). After confirming with our instructor, we use the 4,416 CCOHA book and magazine passages (1980-2010) that include text.
+- **Class imbalance:** 3,660 `non-slang` (83%) vs. 756 `slang` (17%). Because the classes are imbalanced, we use **macro-averaged F1** as our main metric instead of accuracy.
+- **Train / dev / test split:** SlangTrack does not ship with an official split, so `src/data_utils.py` creates a fixed **70% / 15% / 15%** split (3,091 train / 662 dev / 663 test), stratified by `(target word, label)` with `random_state=42`.
+- *Content warning:* Some target words (*mammy*, *BMW*, *brownie*, *cucumber*) have offensive slang senses in the dataset.
 
 ---
 
-## 3. Our Four Models
+## 3. Models
 
-Every model follows the same `train` / `dev` / `test` workflow from Assignments 2 and 3 (settings tuned on `dev` only; evaluated once on `test`).
+Every model is trained on `train`, tuned on `dev` (for `C` and `class_weight`), and evaluated once on `test`.
 
-```mermaid
-flowchart LR
-    IN["Input Passage + Target Word<br/>e.g. 'she is still salty about losing' (salty)"]
-    IN --> B0["Baseline 0<br/>Most-Frequent Class"]
-    IN --> B1["Baseline 1<br/>TF-IDF (1-2 grams) + LR"]
-    IN --> M2["Model 2<br/>DistilBERT Whole-Passage Avg + LR"]
-    IN --> M1["Model 1 (Main)<br/>DistilBERT Target-Word Vector + LR"]
+<!-- Insert screenshot of Diagram 1 (Four Models Overview) here -->
 
-    B0 --> O0["Always 'non-slang'"]
-    B1 --> O1["slang / non-slang"]
-    M2 --> O2["slang / non-slang"]
-    M1 --> O3["slang / non-slang"]
-```
-
-| Model | Features | Connection to Course / Proposal |
+| Model | Features | Purpose |
 | --- | --- | --- |
-| **Baseline 0** | None (`DummyClassifier`) | Floor baseline (from Assignment 2); shows why accuracy alone is misleading |
-| **Baseline 1** | TF-IDF unigrams + bigrams + Logistic Regression | Exact classic text-classification baseline from Assignment 2 |
-| **Model 2** | Frozen DistilBERT average of **all** token vectors + `StandardScaler` + Logistic Regression | Contextual version of Assignment 3's averaged GloVe embeddings |
-| **Model 1 (Main)** | Frozen DistilBERT vector of **only the target word's** tokens + `StandardScaler` + Logistic Regression | Directly implements our instructor's proposal feedback: predict from the target token's contextual embedding instead of the whole text |
+| **Baseline 0** | None (`DummyClassifier`) | Majority-class floor; shows why accuracy alone is misleading |
+| **Baseline 1** | TF-IDF (unigrams + bigrams) + logistic regression | Tests whether surface word counts are enough |
+| **Model 2** | Frozen DistilBERT average of **all** tokens + `StandardScaler` + logistic regression | Whole-passage contextual embedding baseline |
+| **Model 1 (Main)** | Frozen DistilBERT vector of **only the target word** + `StandardScaler` + logistic regression | Tests predicting from the target token's contextual embedding instead of the whole text |
 
-### How Model 1 works step-by-step (`src/embeddings.py`)
+### Inside Model 1 vs. Model 2 (`src/embeddings.py`)
 
-```mermaid
-flowchart TB
-    S1["1. Input passage + target word<br/>'she is still salty about losing' · target = 'salty'"]
-    S2["2. Locate target word with regex (find_target_word)<br/>'salty' -> characters (13, 18)"]
-    S3["3. Tokenize with DistilBERT (return_offsets_mapping=True)<br/>Find which subword token(s) overlap characters (13, 18)"]
-    S4["4. Run frozen DistilBERT (no training)<br/>Outputs one 768-number contextual vector per token"]
-    S5["5. Extract vector<br/>Model 1: average target word tokens | Model 2: average all tokens"]
-    S6["6. StandardScaler + Logistic Regression (tuned on dev)<br/>Outputs 'slang' or 'non-slang'"]
+<!-- Insert screenshot of Diagram 2 (Inside Model 1 vs. Model 2) here -->
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6
-```
+DistilBERT (`distilbert-base-uncased`) is kept **frozen** (not fine-tuned): it converts each passage into 768-dim contextual token vectors once (~50 seconds on a laptop GPU). Because DistilBERT reads the full passage via self-attention, *salty* gets a different vector in *"the soup is salty"* than in *"she is salty about losing"*.
 
-DistilBERT is **frozen** (never fine-tuned): it only converts text into 768-dimensional contextual vectors once (~50 seconds on a laptop GPU). Because contextual embeddings depend on surrounding words, *salty* receives different vectors in *"the soup is salty"* vs. *"she is salty about losing"*.
+1. Locate the target word's character span `(start, end)` with regex (`find_target_word`).
+2. Tokenize with `return_offsets_mapping=True` to map character positions to WordPiece subword tokens.
+3. Run frozen DistilBERT (`model.eval()`, `torch.no_grad()`).
+4. **Model 1:** average only the token(s) overlapping `(start, end)`. **Model 2:** average all tokens except `[CLS]` and `[SEP]`.
+5. Standardize features with `StandardScaler` (fit on `train` only) and train logistic regression.
 
 ---
 
-## 4. Two Experiments & Results
+## 4. Experiments and Results
 
-1. **Experiment 1 (All 10 words):** Train on `train` (3,091), tune on `dev` (662), test on `test` (663). Answers whether DistilBERT beats TF-IDF and whether target-word embeddings (Model 1) beat whole-passage averaging (Model 2).
-2. **Experiment 2 (Held-out words):** Remove all *Rodent* and *Salty* passages from `train` and `dev`, train on the other 8 words (2,709 train / 579 dev), and test on all **547** *Rodent* and *Salty* passages (122 slang). Tests generalization to unseen slang words. *(We chose Rodent + Salty instead of Climber because Climber has only 24 slang passages with text.)*
+<!-- Insert screenshot of Diagram 3 (Experiment 1 vs. Experiment 2) here -->
+
+1. **Experiment 1 (All 10 words):** Train on `train` (3,091), tune on `dev` (662), test on `test` (663).
+2. **Experiment 2 (Held-out words):** Remove all *Rodent* and *Salty* passages from `train` and `dev`, train on the other 8 words (2,709 train / 579 dev), and test on all **547** *Rodent* and *Salty* passages (122 slang). We chose *Rodent* and *Salty* over *Climber* because *Climber* only has 24 slang passages with text.
 
 | Experiment | Model | Macro-P | Macro-R | Macro-F1 | Accuracy | Slang F1 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -96,34 +79,34 @@ DistilBERT is **frozen** (never fine-tuned): it only converts text into 768-dime
 | Experiment 2 | **Model 1 (target word)** | **0.658** | **0.726** | **0.648** | 0.687 | **0.532** |
 | Experiment 2 | Model 2 (whole passage) | 0.614 | 0.640 | 0.620 | 0.704 | 0.441 |
 
-**Key findings:**
-- **Model 1 wins both experiments**, confirming that focusing on the target word's contextual vector outperforms averaging the entire passage (**0.781 vs. 0.697** in Exp 1; **0.648 vs. 0.620** in Exp 2).
-- **Contextual embeddings beat bag-of-words TF-IDF** (0.781 vs. 0.594), especially on unseen target words (0.648 vs. 0.524).
-- **Published benchmark note:** The SlangTrack paper reports 0.80 macro-F1 for fine-tuned BERT-large on the full dataset *including tweets*. Because our dataset is CCOHA-only with our own split, published scores serve as a reference point rather than a direct comparison.
+**Takeaways:**
+- **Model 1 performs best in both experiments**, beating whole-passage averaging (**0.781 vs. 0.697** in Exp 1; **0.648 vs. 0.620** in Exp 2).
+- **Contextual embeddings outperform TF-IDF** (0.781 vs. 0.594), and hold up much better on unseen target words (0.648 vs. 0.524).
+- **Published reference:** The SlangTrack paper reports 0.80 macro-F1 for fine-tuned BERT-large on the full dataset including tweets. Since our split is CCOHA-only, published numbers are a reference point rather than a direct comparison.
 
 ---
 
 ## 5. Code Layout
 
-| File | Responsibility |
+| File | What it does |
 | --- | --- |
-| `src/data_utils.py` | Load CCOHA rows, create/load 70/15/15 split, compute & print evaluation metrics |
-| `src/embeddings.py` | Locate target word (`find_target_word`) and extract frozen DistilBERT target & passage vectors |
-| `src/models.py` | Train & tune Baseline 0, Baseline 1, Model 1, and Model 2 on dev, then evaluate on test |
-| `notebooks/slang_or_not.ipynb` | Main runnable notebook that executes both experiments top-to-bottom and saves `results/scores.csv` |
+| `src/data_utils.py` | Load CCOHA rows, create/load 70/15/15 split, compute and print evaluation metrics |
+| `src/embeddings.py` | Locate target word (`find_target_word`) and extract frozen DistilBERT target and passage vectors |
+| `src/models.py` | Train and tune Baseline 0, Baseline 1, Model 1, and Model 2 on dev, then evaluate on test |
+| `notebooks/slang_or_not.ipynb` | Runs both experiments top to bottom and saves `results/scores.csv` |
 
 ---
 
-## 6. Quick Glossary
+## 6. Glossary
 
-| Term | Plain-English Meaning |
+| Term | Meaning |
 | --- | --- |
-| **Contextual embedding** | A vector (768 numbers) for a word that changes depending on its sentence |
-| **Frozen model** | DistilBERT weights are not updated; we only read its output vectors |
-| **TF-IDF** | Word counts weighted so rare, informative words count more than common words |
-| **StandardScaler** | Rescales each embedding dimension to mean 0, std 1 (fit on `train` only) |
-| **Macro-F1** | Average of `slang` F1 and `non-slang` F1 weighted equally (fair for imbalanced classes) |
-| **Held-out words** | Target words excluded from training/dev to test generalization to unseen slang |
+| **Contextual embedding** | A 768-dim token vector that changes depending on surrounding context |
+| **Frozen model** | Pretrained weights are not updated; outputs are used directly as features |
+| **TF-IDF** | Word counts weighted so rare, informative terms count more than common ones |
+| **StandardScaler** | Rescales each feature dimension to mean 0 and std 1 (fit on `train` only) |
+| **Macro-F1** | Unweighted average of `slang` F1 and `non-slang` F1 |
+| **Held-out words** | Target words excluded from training/dev to test generalization to unseen words |
 
 ## References
 

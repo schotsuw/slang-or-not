@@ -17,8 +17,9 @@ __pycache__/
 .env
 
 
-# Local plan (not committed for now)
+# Local plan and raw diagram sources (not committed)
 docs/PLAN.md
+docs/diagrams/
 
 # Cached embeddings and results (re-created by the code)
 cache/
