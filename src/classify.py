@@ -1,9 +1,9 @@
 """
-Logistic regression, tuned on dev. Used by B1, M1 and M2.
-    M1: the DistilBERT vector of the target word in context ("target")
-    M2: the average DistilBERT vector of the whole passage ("text")
+Logistic regression, tuned on dev. Used by Baseline 1, Model 1 and Model 2.
+    Model 1: the DistilBERT vector of the target word in context ("target")
+    Model 2: the average DistilBERT vector of the whole passage ("text")
 
-Run from the project root (after python src/embed.py) to get M1 and M2:
+Run from the project root (after python src/embed.py) to get Model 1 and Model 2:
     python src/classify.py
 """
 
@@ -17,7 +17,7 @@ from load_data import CACHE_DIR, get_labels, load_split
 
 
 def load_embeddings(split, kind):
-    """Load the vectors saved by embed.py. kind is "target" (M1) or "text" (M2).
+    """Load the vectors saved by embed.py. kind is "target" (Model 1) or "text" (Model 2).
     Row i belongs to row i of the split CSV."""
     return np.load(CACHE_DIR / f"embeddings_{split}_{kind}.npy")  # shape: (rows, 768)
 
@@ -26,9 +26,10 @@ def train_and_evaluate(name, c_values, train_x, train_labels, dev_x, dev_labels,
     """
     Train logistic regression with every setting, keep the one with the best
     dev macro-F1, then score that one on dev and (once) on test.
+    Returns the test scores.
 
-    The *_x inputs have one row of numbers per passage (TF-IDF weights for B1,
-    DistilBERT vectors for M1 and M2); the *_labels are "slang" / "non-slang".
+    The *_x inputs have one row of numbers per passage (TF-IDF weights for Baseline 1,
+    DistilBERT vectors for Model 1 and Model 2); the *_labels are "slang" / "non-slang".
     """
     best_f1 = -1           # best dev macro-F1 so far (-1 so the first try always wins)
     best_model = None      # the model that got best_f1
@@ -60,11 +61,12 @@ def train_and_evaluate(name, c_values, train_x, train_labels, dev_x, dev_labels,
 
     # Final scores with the best settings. Test is used only here, once.
     evaluate(f"{name} dev", dev_labels, best_model.predict(dev_x))
-    evaluate(f"{name} test", test_labels, best_model.predict(test_x))
+    return evaluate(f"{name} test", test_labels, best_model.predict(test_x))
 
 
 def run_embedding_model(name, train_x, train_labels, dev_x, dev_labels, test_x, test_labels):
-    """M1 or M2: standardize the DistilBERT vectors, then logistic regression tuned on dev."""
+    """Model 1 or Model 2: standardize the DistilBERT vectors, then logistic regression tuned on dev.
+    Returns the test scores."""
     # Standardize: give each of the 768 numbers mean 0 and spread 1, which helps
     # logistic regression train well. Learned from TRAIN only, then applied to dev and test.
     scaler = StandardScaler()
@@ -72,18 +74,25 @@ def run_embedding_model(name, train_x, train_labels, dev_x, dev_labels, test_x, 
     dev_x = scaler.transform(dev_x)
     test_x = scaler.transform(test_x)
 
-    train_and_evaluate(name, [0.01, 0.1, 1, 10],
-                       train_x, train_labels, dev_x, dev_labels, test_x, test_labels)
+    return train_and_evaluate(name, [0.01, 0.1, 1, 10],
+                              train_x, train_labels, dev_x, dev_labels, test_x, test_labels)
 
 
-if __name__ == "__main__":
-    # E1: the normal split (all 10 words).
+def main():
+    """Experiment 1 for Model 1 and Model 2: the normal split (all 10 words). Returns the results for run_all.py."""
     train_labels = get_labels(load_split("train"))
     dev_labels = get_labels(load_split("dev"))
     test_labels = get_labels(load_split("test"))
 
-    for name, kind in [("M1 (target word)", "target"), ("M2 (whole text)", "text")]:
-        run_embedding_model(name,
-                            load_embeddings("train", kind), train_labels,
-                            load_embeddings("dev", kind), dev_labels,
-                            load_embeddings("test", kind), test_labels)
+    results = []
+    for model, kind in [("Model 1", "target"), ("Model 2", "text")]:
+        scores = run_embedding_model(model,
+                                     load_embeddings("train", kind), train_labels,
+                                     load_embeddings("dev", kind), dev_labels,
+                                     load_embeddings("test", kind), test_labels)
+        results.append({"experiment": "Experiment 1", "model": model, **scores})
+    return results
+
+
+if __name__ == "__main__":
+    main()
