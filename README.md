@@ -9,6 +9,11 @@ Given a short text and a target word that has both a slang and a standard meanin
 
 We use the [SlangTrack dataset](https://github.com/SlangTrack/SlangTrack-ST-/) (Aloraini et al., 2026). It has 12,712 labelled examples covering 10 target words.
 
+
+## Workflow
+
+<img width="2377" height="577" alt="Untitled-2026-03-15-1813" src="https://github.com/user-attachments/assets/46d3a765-e95e-4577-9d99-752c117de21a" />
+
 ## Setup
 
 You can run the project on the FCS lab computers (option 1) or on your own machine (option 2).
