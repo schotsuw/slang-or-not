@@ -1,19 +1,18 @@
 """
-Baselines. B0: always predict the most frequent label.
+Baselines.
+    B0: always predict the most frequent label.
+    B1: TF-IDF (single words + word pairs) and logistic regression, tuned on dev.
 
 Run from the project root (after python src/split_data.py):
     python src/baselines.py
 """
 
 from sklearn.dummy import DummyClassifier
+from sklearn.feature_extraction.text import TfidfVectorizer  # turns texts into TF-IDF numbers
 
-from load_data import load_split
+from classify import train_and_evaluate
 from evaluate import evaluate
-
-
-def get_labels(rows):
-    """Pull the gold label ("slang" / "non-slang") out of each row."""
-    return [row["register"] for row in rows]
+from load_data import get_labels, get_texts, load_split
 
 
 def run_b0():
@@ -32,5 +31,30 @@ def run_b0():
     evaluate("B0 test", get_labels(test_rows), model.predict([[0]] * len(test_rows)))
 
 
+def run_b1():
+    # The passages, as lists of strings.
+    train_texts = get_texts(load_split("train"))
+    dev_texts = get_texts(load_split("dev"))
+    test_texts = get_texts(load_split("test"))
+
+    # TF-IDF: turn each passage into a vector of word weights.
+    # ngram_range=(1, 2): use single words ("salty") and word pairs ("so salty").
+    # lowercase=True: "Salty" and "salty" count as the same word.
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), lowercase=True)
+
+    # fit_transform: learn the vocabulary and word weights from TRAIN only,
+    # then turn the training texts into vectors.
+    train_x = vectorizer.fit_transform(train_texts)
+
+    # transform: turn dev and test into vectors using the TRAIN vocabulary.
+    # We never fit on dev or test, so the model can't peek at them.
+    dev_x = vectorizer.transform(dev_texts)
+    test_x = vectorizer.transform(test_texts)
+
+    # Logistic regression, tuned on dev (same function as M1 and M2).
+    train_and_evaluate("B1", [0.1, 1, 10], train_x, dev_x, test_x)
+
+
 if __name__ == "__main__":
     run_b0()
+    run_b1()

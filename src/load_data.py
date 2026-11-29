@@ -12,6 +12,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_FILE = PROJECT_ROOT / "data" / "raw" / "SlangTrack_ST_SlangDetection_public.csv"
 SPLIT_DIR = PROJECT_ROOT / "data" / "train_dev_test"
+CACHE_DIR = PROJECT_ROOT / "cache"  # DistilBERT vectors saved by embed.py
 
 
 def load_csv(path):
@@ -43,3 +44,13 @@ def load_rows():
 def load_split(name):
     """Read a saved split: load_split("train"), load_split("dev") or load_split("test")."""
     return load_csv(SPLIT_DIR / f"{name}.csv")
+
+
+def get_texts(rows):
+    """Pull the passage text out of each row."""
+    return [row["text"] for row in rows]
+
+
+def get_labels(rows):
+    """Pull the gold label ("slang" / "non-slang") out of each row."""
+    return [row["register"] for row in rows]

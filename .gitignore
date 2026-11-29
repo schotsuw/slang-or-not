@@ -19,3 +19,6 @@ __pycache__/
 
 # Local plan (not committed for now)
 docs/PLAN.md
+
+# Cached embeddings and results (re-created by the code)
+cache/
